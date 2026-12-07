@@ -8,4 +8,4 @@ Install with:
 
 ## Skills
 
-- `skills/pricing-models/` -- Decision frameworks for metered, credits, balance, seats, and hybrid pricing models with implementation patterns
+- `skills/pricing-models/` -- Decision frameworks for metered, credits, balance, seats, quota, and hybrid pricing models with implementation patterns
