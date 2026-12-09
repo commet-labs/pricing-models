@@ -12,13 +12,14 @@ Before picking a model, answer these:
 | Roughly predictable with occasional spikes | Balance |
 | Discrete, countable actions | Credits |
 | Scales linearly with team size | Seats |
+| A count of durable things that goes up and down (projects, phone numbers) | Quota |
 
 ### 2. Do your customers need cost control?
 
 | Need | Best Model |
 |------|-----------|
 | "I want to pay only for what I use" | Metered |
-| "I need a hard cap so I never overspend" | Credits (hard stop on exhaustion) |
+| "I need a hard cap so I never overspend" | Credits (stop on exhaustion by default) |
 | "I want to prepay and watch my balance" | Balance |
 | "I want a predictable per-user cost" | Seats |
 
@@ -32,21 +33,22 @@ The value metric is what your customer perceives as the unit of value. This is t
 | Compute time | Metered | AWS Lambda |
 | AI generations | Credits or Balance | Midjourney (credits), OpenAI (balance) |
 | Team members | Seats | Slack, Notion |
+| Active projects, numbers, automations | Quota | Twilio numbers, Zapier active Zaps |
 | Data processed | Metered | Snowflake |
 | Feature access | Boolean | "Pro features" tier gating |
 
 ## Model Comparison
 
-| Dimension | Metered | Credits | Balance | Seats | Boolean |
-|-----------|---------|---------|---------|-------|---------|
-| **Billing timing** | Period end | Upfront | Real-time | Period start | Plan base |
-| **Blocks on limit** | Never | Yes | Configurable | N/A | N/A |
-| **Revenue predictability** | Low | Medium | Medium | High | High |
-| **Customer cost clarity** | Low | High | Medium | High | High |
-| **Implementation complexity** | Low | Medium | Medium | Low | Trivial |
-| **Sub-cent pricing** | Yes | No | Yes | No | N/A |
-| **Multi-feature** | Per feature | Per feature | Shared pool | Per feature (type="seats") | Per flag |
-| **Overage handling** | Auto-charged | Buy more credits | Top-up or overage | Prorated add | N/A |
+| Dimension | Metered | Credits | Balance | Seats | Quota | Boolean |
+|-----------|---------|---------|---------|-------|-------|---------|
+| **Billing timing** | Period end | Upfront | Real-time | Period start | Period start + high-water mark | Plan base |
+| **Blocks on limit** | Only with overage off, on free plans, or in trials | By default (configurable) | Configurable | Only with overage off | No (extra units billed) | N/A |
+| **Revenue predictability** | Low | Medium | Medium | High | High | High |
+| **Customer cost clarity** | Low | High | Medium | High | High | High |
+| **Implementation complexity** | Low | Medium | Medium | Low | Low | Trivial |
+| **Sub-cent pricing** | Yes | No | Yes | No | No | N/A |
+| **Multi-feature** | Per feature | Per feature | Shared pool | Per feature (type="seats") | Per feature (type="quota") | Per flag |
+| **Overage handling** | Auto-charged | Buy packs or a quantity, auto top-up, or overage at the price per credit | Top-up or overage | Prorated add | Prorated from the day of increase | N/A |
 
 ## Real-World Examples
 
@@ -84,14 +86,14 @@ Midjourney, Canva, export-heavy tools. Customers buy blocks of credits. Each act
 
 **Why credits work:** Each generation or export is a discrete, visible action. Customers want to know "I have 50 generations left" not "I have $3.42 of balance." Credits create a tangible unit customers can count.
 
-**Pattern:** Monthly included credits + more credits bought at a price per credit. Credits reset each period. Purchased credits never expire.
+**Pattern:** Monthly included credits + purchasable credit packs. Plan credits reset each period (or roll over, if configured). Purchased credits never expire.
 
 ```
 Plan: Creator ($19/mo)
   - 100 credits/month included
   - Image generation: 2 credits each
   - Video export: 10 credits each
-Buying credits: $0.20 per credit
+Credit Pack: 50 credits for $9.99
 ```
 
 ### Team Collaboration -- Seats
@@ -106,6 +108,19 @@ Slack, Notion, Linear, Figma. Each user costs a fixed amount per month. The more
 Plan: Team ($99/mo)
   - 5 editors included ($25/extra)
   - Unlimited viewers (free)
+```
+
+### Durable Resources -- Quota
+
+Twilio phone numbers, active automations, projects. The customer holds a count that rises and falls as they create and delete things.
+
+**Why quota works:** The cost is the resource existing, not each action on it. Billing the highest count held in the period stops create-and-delete gaming without counting events.
+
+**Pattern:** Included units + per-unit price for extras, billed in advance at the period's high-water mark. See [quota.md](quota.md).
+
+```
+Plan: Pro ($29/mo)
+  - Active automations: 15 included, $0.75/extra
 ```
 
 ### Feature-Gated Products -- Boolean
@@ -129,21 +144,25 @@ Does value scale with team size?
 ├─ YES → Seats
 └─ NO
    │
-   Is each action discrete and countable?
-   ├─ YES
-   │   │
-   │   Do customers need hard spending limits?
-   │   ├─ YES → Credits
-   │   └─ NO → Metered
+   Is it a count of things the customer keeps (projects, numbers) that goes up and down?
+   ├─ YES → Quota
    └─ NO
-       │
-       Do costs vary by action type (e.g., different AI models)?
-       ├─ YES → Balance
-       └─ NO
-           │
-           Is the feature just on/off access?
-           ├─ YES → Boolean
-           └─ NO → Metered (default for measurable consumption)
+      │
+      Is each action discrete and countable?
+      ├─ YES
+      │   │
+      │   Do customers need hard spending limits?
+      │   ├─ YES → Credits
+      │   └─ NO → Metered
+      └─ NO
+          │
+          Do costs vary by action type (e.g., different AI models)?
+          ├─ YES → Balance
+          └─ NO
+              │
+              Is the feature just on/off access?
+              ├─ YES → Boolean
+              └─ NO → Metered (default for measurable consumption)
 ```
 
 ## Common Mistakes
