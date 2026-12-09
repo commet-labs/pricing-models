@@ -1,13 +1,13 @@
 # Credit-Based Pricing
 
-Buy blocks of credits, consume them per action, hard stop when exhausted. Best for discrete, countable actions where customers want clear spending limits.
+Buy blocks of credits, consume them per action, stop when exhausted (the default; a plan can instead bill the shortfall as overage). Best for discrete, countable actions where customers want clear spending limits.
 
 ## How It Works
 
 1. Plan includes a monthly **credit allowance** (resets each period)
 2. Each action consumes a defined number of credits (`creditsPerUnit`)
-3. When credits reach zero, the customer is **blocked** until they buy more or wait for renewal
-4. Customers can purchase **credit packs** for immediate top-up
+3. When credits reach zero, the customer is **blocked** until they buy more or wait for renewal, unless the plan allows credit overage (see [Credit Rules](#credit-rules))
+4. Customers can purchase **credit packs**, buy any quantity at the plan's price per credit, or turn on auto top-up
 
 ```
 Plan: Creator ($19/mo)
@@ -41,8 +41,8 @@ Two separate balances with different lifecycles:
 
 | Type | Source | Resets at Renewal | Survives Cancellation |
 |------|--------|-------------------|----------------------|
-| Plan credits | Included in plan | Yes (reset to `includedCredits`) | No |
-| Purchased credits | Bought via credit packs | No (never expire) | Yes (preserved) |
+| Plan credits | Included in plan | Yes (reset to `includedCredits`, or rolled over if configured) | No |
+| Purchased credits | Bought via credit packs, by quantity, or by auto top-up | No (never expire) | Yes (preserved) |
 
 Consumption order: **plan credits first**, then purchased credits. This ensures purchased credits are spent last.
 
@@ -66,7 +66,36 @@ Pack: Medium → 150 credits for $24.99
 Pack: Large  → 500 credits for $69.99
 ```
 
-Credit packs are applied immediately to `purchasedCredits`. Since purchased credits never expire, they act as a permanent safety net.
+Purchased credits are added to `purchasedCredits` once the payment is confirmed. Since purchased credits never expire, they act as a permanent safety net.
+
+### Credit Rules
+
+By default, unused plan credits expire at each reset and usage stops when plan and purchased credits run out. Each of these plan options changes that (each change publishes a new plan version; existing subscriptions keep theirs until moved):
+
+| Option | Effect |
+|--------|--------|
+| `unusedPlanCredits: { type: "roll_over", maxPlanCredits }` | Each reset adds `includedCredits` to the unused plan credits, capped at `maxPlanCredits` |
+| `unlimitedPlanCredits: true` | Usage never spends plan credits (every price includes 0); only `planCreditLimit` caps it |
+| `planCreditLimit: { credits, interval: "day" \| "week" }` | Caps plan credits spent per day or week. Past it, purchased credits are spent, then usage is rejected with `402 plan_credit_limit_reached` |
+| Price per credit (dashboard: Credit rules → Buying credits) | Customers buy any whole quantity with `subscriptions.purchaseCredits({ id, quantity })`; required for auto top-up and credit overage |
+| `blockOnExhaustion: false` | Usage continues past plan and purchased credits; the shortfall is billed as overage at the price per credit at the next renewal. Needs a price per credit. Trials and free plans always stop |
+
+```typescript
+await commet.plans.update({
+  id: "pln_xxx",
+  unusedPlanCredits: { type: "roll_over", maxPlanCredits: 2500 },
+  planCreditLimit: { credits: 100, interval: "day" },
+});
+
+// Customer-side: buy credits automatically when they fall to 100
+await commet.subscriptions.updateAutoTopUp({
+  id: "sub_xxx",
+  enabled: true,
+  threshold: 100,
+  quantity: 500,
+  maxPerPeriod: 3,
+});
+```
 
 ## Implementation
 
@@ -85,7 +114,7 @@ const availability = await commet.usage.check({
 });
 
 if (!availability.allowed) {
-  // Customer has no credits left
+  // No credits left (or the daily/weekly plan credit limit is reached)
   // Show a "buy more credits" prompt or redirect to portal
   const portal = await commet.portal.getUrl({
     customerId: "user_123",
@@ -158,7 +187,7 @@ Credit Packs:
 
 | Event | Plan Credits | Purchased Credits |
 |-------|-------------|-------------------|
-| Renewal | Reset to `includedCredits` | Intact |
+| Renewal | Reset to `includedCredits`, or rolled over up to `maxPlanCredits` if configured | Intact |
 | Upgrade | Reset to new plan's value | Intact |
 | Downgrade | At renewal, reset to new value | Intact |
 | Cancellation | No cancellation-specific change | Intact |

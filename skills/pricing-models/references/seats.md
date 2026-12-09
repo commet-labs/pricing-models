@@ -47,13 +47,15 @@ This ensures the customer always pays proportionally for the time each extra sea
 
 ### Seat Features
 
-Define different license tiers as features with `type="seats"`, each with different prices:
+Define each license tier as its own feature with `type="seats"`. Each plan attaches the tier with its own included amount and per-seat overage price (there is no separate seat price list):
 
 ```
-Seat Features:
-  - admin:  $50/month
-  - editor: $25/month
-  - viewer: $0/month (free)
+Features (type: seats): admin, editor, viewer
+
+Plan: Team ($99/mo)
+  - admin:  1 included, $50/extra
+  - editor: 5 included, $25/extra
+  - viewer: unlimited, free
 ```
 
 Each seat feature is tracked independently via its `featureCode`. A customer might have 2 admins, 10 editors, and unlimited viewers.
@@ -140,7 +142,7 @@ const all = await commet.seats.getAllBalances({
 
 ```typescript
 const access = await commet.featureAccess.get({
-  code: "team_members",
+  code: "editor",
   customerId: "org_456",
 });
 
@@ -155,36 +157,33 @@ if (access.type === "seats" && access.usage.remainingUnits === 0 && access.usage
 
 ## Plan Configuration Example
 
+Each seat tier is a feature of type `seats`, attached to each plan with its own included amount and overage price:
+
 ```
 Plan: Starter ($49/mo)
-  Feature: team_members
-    type: seats
+  Feature: editor (type: seats)
     includedAmount: 3
-    overageEnabled: true
-    overageUnitPrice: 150000  (rate scale: $15/seat)
-  Seat Features:
-    - editor: $15/mo
+    overage: { enabled: true, unitPrice: 150000 }  (rate scale: $15/extra seat)
 
 Plan: Team ($99/mo)
-  Feature: team_members
-    type: seats
+  Feature: admin (type: seats)
+    includedAmount: 1
+    overage: { enabled: true, unitPrice: 500000 }  (rate scale: $50/extra seat)
+  Feature: editor (type: seats)
     includedAmount: 10
-    overageEnabled: true
-    overageUnitPrice: 250000  (rate scale: $25/seat)
-  Seat Features:
-    - admin: $50/mo
-    - editor: $25/mo
-    - viewer: $0/mo
+    overage: { enabled: true, unitPrice: 250000 }  (rate scale: $25/extra seat)
+  Feature: viewer (type: seats)
+    unlimited: true                                 (free, no cap)
 
 Plan: Enterprise ($499/mo)
-  Feature: team_members
-    type: seats
+  Feature: admin (type: seats)
+    includedAmount: 5
+    overage: { enabled: true, unitPrice: 400000 }  (rate scale: $40/extra seat)
+  Feature: editor (type: seats)
+    includedAmount: 50
+    overage: { enabled: true, unitPrice: 200000 }  (rate scale: $20/extra seat)
+  Feature: viewer (type: seats)
     unlimited: true
-    overageUnitPrice: 200000  (rate scale: $20/seat)
-  Seat Features:
-    - admin: $40/mo
-    - editor: $20/mo
-    - viewer: $0/mo
 ```
 
 ## Billing Behavior
@@ -227,7 +226,7 @@ async function onTeamMemberRemoved(organizationId: string) {
 ```typescript
 async function canInviteMember(organizationId: string): Promise<boolean> {
   const access = await commet.featureAccess.get({
-    code: "team_members",
+    code: "editor",
     customerId: organizationId,
   });
   return access.allowed;

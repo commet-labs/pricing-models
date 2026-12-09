@@ -7,7 +7,7 @@ Pay for what you use, billed at the end of the billing period (true-up). The mos
 1. Plan defines an **included amount** (free units per period)
 2. Customer uses the feature throughout the billing period
 3. At period end, usage above the included amount is charged as **overage**
-4. Customer is never blocked -- usage always goes through
+4. With overage enabled, a paid, active subscription is never blocked. Usage stops at the included amount on free plans, during trials (overage starts once the subscription becomes active), and on features with overage disabled
 
 ```
 Period: March 1 - March 31
