@@ -93,6 +93,15 @@ Configurable per plan:
 
 Customers can add to their balance via the Customer Portal at any time, or you can call `commet.subscriptions.topupBalance({ id, amount })` (`amount` in the currency's minor unit). A top-up is added once its payment is confirmed. It goes to a separate **purchased balance**, which is spent after the plan balance and is kept until the subscription ends: the renewal reset only rewrites the plan balance. Customers can also turn on auto top-up (`commet.subscriptions.updateAutoTopUp`) so a top-up is bought when the balance falls to a threshold.
 
+**Volume prices** charge less for larger top-ups while the balance still receives the whole amount. A top-up that reaches one is charged at that price per $1, the highest one it reaches when there are several:
+
+```
+From $100: $0.95 per $1  → a $100 top-up charges $95.00 and adds $100.00
+From $500: $0.90 per $1  → a $500 top-up charges $450.00 and adds $500.00
+```
+
+They apply to every way of topping up: the API, the Customer Portal, the checkout, and auto top-up. They are terms of the plan version: set them in the plan's Balance rules → Top-ups, or as `rules.topUpTiers` in a plan draft (`fromAmount` in USD cents, `unitPrice` per $1 in rate scale, below 10000).
+
 ### Rate Scale
 
 Usage costs, overage unit prices and the running balance use rate scale (10000 = $1.00) for sub-cent precision. This matters for token-based billing where costs per unit are fractions of a cent. Plan prices, `includedBalance` and top-up amounts are in the currency's minor unit (cents).

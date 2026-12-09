@@ -7,7 +7,7 @@ Buy blocks of credits, consume them per action, stop when exhausted (the default
 1. Plan includes a monthly **credit allowance** (resets each period)
 2. Each action consumes a defined number of credits (`creditsPerUnit`)
 3. When credits reach zero, the customer is **blocked** until they buy more or wait for renewal, unless the plan allows credit overage (see [Credit Rules](#credit-rules))
-4. Customers can purchase **credit packs**, buy any quantity at the plan's price per credit, or turn on auto top-up
+4. Customers can purchase **credit packs**, buy any quantity at the plan's price per credit (lower for larger purchases with [volume prices](#volume-prices)), or turn on auto top-up
 
 ```
 Plan: Creator ($19/mo)
@@ -94,6 +94,36 @@ await commet.subscriptions.updateAutoTopUp({
   threshold: 100,
   quantity: 500,
   maxPerPeriod: 3,
+});
+```
+
+### Volume Prices
+
+Volume prices give larger purchases a lower price per credit. A purchase that reaches one pays it on every credit, the highest one it reaches when there are several; below the first one, the price per credit applies. Credit overage always uses the price per credit.
+
+```
+Price per credit: $0.10
+From 1,000 credits: $0.09
+From 5,000 credits: $0.08
+
+  500 credits → $0.10 each = $50.00
+1,000 credits → $0.09 each = $90.00
+5,000 credits → $0.08 each = $400.00
+```
+
+They apply to every way of buying: the API, the Customer Portal, the checkout, and auto top-up. Like the price per credit, they are terms of the plan version: set them in the dashboard (Buying credits → Add volume price) or as `rules.creditPurchaseTiers` in a plan draft, with `unitPrice` in rate scale. A plan holds up to 10, each starting above the purchase minimum and the one before it, and each cheaper than the price per credit and the one before it.
+
+```typescript
+await commet.plans.updateDraft({
+  id: "pln_xxx",
+  draftId: "plr_draft",
+  rules: {
+    creditPurchaseUnitPrice: 1000, // $0.10 per credit
+    creditPurchaseTiers: [
+      { fromQuantity: 1000, unitPrice: 900 },
+      { fromQuantity: 5000, unitPrice: 800 },
+    ],
+  },
 });
 ```
 
