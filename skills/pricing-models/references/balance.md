@@ -47,7 +47,7 @@ Customer uses:
 | Sub-cent pricing | Yes (rate scale) | No |
 | Best for | Variable-cost APIs, AI models | Fixed-cost discrete actions |
 | Deduction timing | Real-time | Real-time |
-| Top-up | Dollar amount | Credit pack |
+| Top-up | Dollar amount | Credits bought by quantity |
 
 ## Key Concepts
 

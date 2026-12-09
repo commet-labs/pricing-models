@@ -58,7 +58,7 @@ const availability = await commet.usage.check({
 });
 
 if (!availability.allowed) {
-  // Customer exhausted credits -- prompt to buy a credit pack
+  // Customer exhausted credits -- prompt to buy more credits
   const portal = await commet.portal.getUrl({ customerId: "user_123" });
   return redirect(portal.portalUrl);
 }
@@ -123,7 +123,7 @@ if (!access.allowed) {
 |------|-----------|
 | **Choosing between models** | [choosing-a-model.md](references/choosing-a-model.md) -- Decision framework, real-world examples |
 | **Metered pricing** | [metered.md](references/metered.md) -- Pay-per-use, overage, included amounts |
-| **Credit-based pricing** | [credits.md](references/credits.md) -- Block purchases, hard limits, credit packs |
+| **Credit-based pricing** | [credits.md](references/credits.md) -- Block purchases, hard limits, buying more credits |
 | **Balance / prepaid** | [balance.md](references/balance.md) -- Prepaid spend, AI billing, top-ups |
 | **Seat-based pricing** | [seats.md](references/seats.md) -- Per-user, advance + true-up, seat features |
 | **Combining models** | [hybrid-models.md](references/hybrid-models.md) -- Base + usage, seats + metered, addons |

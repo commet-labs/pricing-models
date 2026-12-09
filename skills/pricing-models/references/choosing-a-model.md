@@ -46,7 +46,7 @@ The value metric is what your customer perceives as the unit of value. This is t
 | **Implementation complexity** | Low | Medium | Medium | Low | Trivial |
 | **Sub-cent pricing** | Yes | No | Yes | No | N/A |
 | **Multi-feature** | Per feature | Per feature | Shared pool | Per feature (type="seats") | Per flag |
-| **Overage handling** | Auto-charged | Buy more packs | Top-up or overage | Prorated add | N/A |
+| **Overage handling** | Auto-charged | Buy more credits | Top-up or overage | Prorated add | N/A |
 
 ## Real-World Examples
 
@@ -84,14 +84,14 @@ Midjourney, Canva, export-heavy tools. Customers buy blocks of credits. Each act
 
 **Why credits work:** Each generation or export is a discrete, visible action. Customers want to know "I have 50 generations left" not "I have $3.42 of balance." Credits create a tangible unit customers can count.
 
-**Pattern:** Monthly included credits + purchasable credit packs. Credits reset each period. Purchased credits never expire.
+**Pattern:** Monthly included credits + more credits bought at a price per credit. Credits reset each period. Purchased credits never expire.
 
 ```
 Plan: Creator ($19/mo)
   - 100 credits/month included
   - Image generation: 2 credits each
   - Video export: 10 credits each
-Credit Pack: 50 credits for $9.99
+Buying credits: $0.20 per credit
 ```
 
 ### Team Collaboration -- Seats
