@@ -56,7 +56,7 @@ Set `unlimited: true` to remove any cap. The customer still pays for overage, bu
 
 ### Track usage events
 
-Every billable action sends a usage event:
+Every billable action sends a usage event. `value` must be a non-negative whole number (the API rejects `0.5` with a validation error), so meter in the smallest unit you bill:
 
 ```typescript
 import { Commet } from "@commet/node";

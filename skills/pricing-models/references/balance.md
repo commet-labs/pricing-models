@@ -8,8 +8,8 @@ A dollar-denominated balance that depletes in real-time as the customer uses fea
 2. Each action's cost is calculated in real-time and deducted from the balance
 3. When balance reaches zero, behavior depends on configuration:
    - `blockOnExhaustion = true` -- Customer is blocked, must top up or wait for renewal
-   - `blockOnExhaustion = false` -- Usage continues, overage charged at period end
-4. Balance resets to `includedBalance` at each renewal
+   - `blockOnExhaustion = false` -- Usage continues, overage charged at period end (paid, active subscriptions only; trials and free plans always stop)
+4. At each renewal the plan balance resets to `includedBalance` (or rolls over, if the plan is set to). Purchased top-ups are kept
 
 ```
 Plan: Pro ($49/mo)
@@ -47,20 +47,38 @@ Customer uses:
 | Sub-cent pricing | Yes (rate scale) | No |
 | Best for | Variable-cost APIs, AI models | Fixed-cost discrete actions |
 | Deduction timing | Real-time | Real-time |
-| Top-up | Dollar amount | Credit pack |
+| Top-up | Amount in the currency, manual or automatic | Credit pack, or any quantity at the price per credit |
 
 ## Key Concepts
 
 ### Included Balance
 
-Monthly dollar amount bundled with the plan. Uses **rate scale** (10000 = $1.00).
+Monthly amount bundled with the plan, set on the plan price in the currency's **minor unit** (cents for USD), like the plan price itself. It is not rate scale.
 
 ```
-includedBalance: 100000  → $10.00/month
-includedBalance: 500000  → $50.00/month
+includedBalance: 1000   → $10.00/month
+includedBalance: 5000   → $50.00/month
 ```
 
-The balance resets to this value at each renewal. Unused balance does not roll over.
+Commet converts it to rate scale internally when it fills the balance. Only usage costs and overage unit prices are written in rate scale (10000 = $1.00).
+
+### Unused Balance, Unlimited Balance and Spend Limits
+
+By default, unused plan balance expires at each reset: the plan balance is replaced with `includedBalance`. Plan options change that (each change publishes a new plan version):
+
+| Option | Effect |
+|--------|--------|
+| `unusedPlanBalance: { type: "roll_over", maxPlanBalance }` | Each reset adds `includedBalance` to the unused plan balance, capped at `maxPlanBalance` (USD cents) |
+| `unlimitedPlanBalance: true` | Usage never spends plan balance; only `planBalanceLimit` caps it |
+| `planBalanceLimit: { amount, interval: "day" \| "week" }` | Caps the plan balance spent per day or week (`amount` in USD cents) |
+
+```typescript
+await commet.plans.update({
+  id: "pln_xxx",
+  unusedPlanBalance: { type: "roll_over", maxPlanBalance: 5000 }, // carry up to $50
+  planBalanceLimit: { amount: 1000, interval: "day" },          // spend at most $10/day of plan balance
+});
+```
 
 ### Block on Exhaustion
 
@@ -73,11 +91,11 @@ Configurable per plan:
 
 ### Top-ups
 
-Customers can add to their balance via the Customer Portal at any time. Top-ups are applied immediately. At renewal, the balance resets to `includedBalance` (top-up amount is not preserved separately).
+Customers can add to their balance via the Customer Portal at any time, or you can call `commet.subscriptions.topupBalance({ id, amount })` (`amount` in the currency's minor unit). A top-up is added once its payment is confirmed. It goes to a separate **purchased balance**, which is spent after the plan balance and is kept until the subscription ends: the renewal reset only rewrites the plan balance. Customers can also turn on auto top-up (`commet.subscriptions.updateAutoTopUp`) so a top-up is bought when the balance falls to a threshold.
 
 ### Rate Scale
 
-Balance and costs use rate scale (10000 = $1.00) for sub-cent precision. This matters for token-based billing where costs per unit are fractions of a cent.
+Usage costs, overage unit prices and the running balance use rate scale (10000 = $1.00) for sub-cent precision. This matters for token-based billing where costs per unit are fractions of a cent. Plan prices, `includedBalance` and top-up amounts are in the currency's minor unit (cents).
 
 ## Implementation
 
@@ -182,7 +200,7 @@ All values in rate scale. Margin is configured per feature per plan in basis poi
 
 ```
 Plan: Starter ($29/mo)
-  Balance: $5.00/month (includedBalance: 50000)
+  Balance: $5.00/month (includedBalance: 500)
   blockOnExhaustion: true
   Feature: ai_generation
     type: usage
@@ -190,7 +208,7 @@ Plan: Starter ($29/mo)
     margin: 2000  (20% markup on AI costs)
 
 Plan: Pro ($49/mo)
-  Balance: $25.00/month (includedBalance: 250000)
+  Balance: $25.00/month (includedBalance: 2500)
   blockOnExhaustion: false
   Feature: ai_generation
     type: usage
@@ -198,7 +216,7 @@ Plan: Pro ($49/mo)
     margin: 1500  (15% markup)
 
 Plan: Enterprise ($199/mo)
-  Balance: $100.00/month (includedBalance: 1000000)
+  Balance: $100.00/month (includedBalance: 10000)
   blockOnExhaustion: false
   Feature: ai_generation
     type: usage
@@ -210,10 +228,10 @@ Plan: Enterprise ($199/mo)
 
 | Event | Balance |
 |-------|---------|
-| Renewal | Reset to `includedBalance` |
+| Renewal | Plan balance reset to `includedBalance` (or rolled over, if configured); purchased balance kept |
 | Upgrade | Reset to new plan's `includedBalance` |
 | Downgrade | At renewal, reset to new value |
-| Top-up | Added immediately to current balance |
+| Top-up | Added to the purchased balance once paid; kept until the subscription ends |
 | Cancellation | No cancellation-specific change |
 | Reactivation | Not reset when already initialized |
 | Pause | No change |

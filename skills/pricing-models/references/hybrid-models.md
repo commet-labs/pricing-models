@@ -28,7 +28,7 @@ The most common pattern. Flat monthly fee for the plan, plus usage-based charges
 ```
 Plan: Growth ($79/mo)
   - api_calls: 100,000 included, $0.002/extra
-  - storage_gb: 50 included, $1.00/extra
+  - storage_mb: 51,200 included (50 GB), $0.001/extra MB
   - webhooks: 5,000 included, $0.005/extra
 ```
 
@@ -37,7 +37,8 @@ const commet = new Commet({ apiKey: process.env.COMMET_API_KEY! });
 
 // Track different metered features independently
 await commet.usage.track({ customerId: "user_123", featureCode: "api_calls", value: 1 });
-await commet.usage.track({ customerId: "user_123", featureCode: "storage_gb", value: 0.5 });
+await commet.usage.track({ customerId: "user_123", featureCode: "storage_mb", value: 512 });
+// value must be a whole number: meter in the smallest unit you bill (512 MB, not 0.5 GB)
 ```
 
 ### Seats + Metered Usage
