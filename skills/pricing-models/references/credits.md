@@ -42,7 +42,7 @@ Two separate balances with different lifecycles:
 | Type | Source | Resets at Renewal | Survives Cancellation |
 |------|--------|-------------------|----------------------|
 | Plan credits | Included in plan | Yes (reset to `includedCredits`, or rolled over if configured) | No |
-| Purchased credits | Bought by quantity or by auto top-up | No (never expire) | Yes (preserved) |
+| Purchased credits | Bought by quantity or by auto top-up | No (never expire, unless the plan sets a purchase expiry) | Yes (preserved) |
 
 Consumption order: **plan credits first**, then purchased credits. This ensures purchased credits are spent last.
 
@@ -65,7 +65,7 @@ Price per credit: $0.20, minimum 50 credits
 From 500 credits: $0.14 per credit
 ```
 
-Purchased credits are added to `purchasedCredits` once the payment is confirmed. Since purchased credits never expire, they act as a permanent safety net.
+Purchased credits are added to `purchasedCredits` once the payment is confirmed. By default they never expire and act as a permanent safety net. A plan can instead set `purchaseExpiry`, from 1 to 120 months: each purchase, automatic top-up and positive manual adjustment then expires that long after it was added, usage spends the purchase that expires soonest first, and whatever is left on its date is removed.
 
 ### Credit Rules
 
