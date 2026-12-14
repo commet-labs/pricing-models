@@ -86,7 +86,7 @@ Midjourney, Canva, export-heavy tools. Customers buy blocks of credits. Each act
 
 **Why credits work:** Each generation or export is a discrete, visible action. Customers want to know "I have 50 generations left" not "I have $3.42 of balance." Credits create a tangible unit customers can count.
 
-**Pattern:** Monthly included credits + more credits bought at a price per credit. Plan credits reset each period (or roll over, if configured). Purchased credits never expire.
+**Pattern:** Monthly included credits + more credits bought at a price per credit. Plan credits reset each period (or roll over, if configured). Purchased credits never expire, unless the plan sets a purchase expiry.
 
 ```
 Plan: Creator ($19/mo)
