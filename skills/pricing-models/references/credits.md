@@ -7,7 +7,7 @@ Buy blocks of credits, consume them per action, stop when exhausted (the default
 1. Plan includes a monthly **credit allowance** (resets each period)
 2. Each action consumes a defined number of credits (`creditsPerUnit`)
 3. When credits reach zero, the customer is **blocked** until they buy more or wait for renewal, unless the plan allows credit overage (see [Credit Rules](#credit-rules))
-4. Customers can purchase **credit packs**, buy any quantity at the plan's price per credit (lower for larger purchases with [volume prices](#volume-prices)), or turn on auto top-up
+4. Customers can **buy any quantity** at the plan's price per credit (lower for larger purchases with [volume prices](#volume-prices)), or turn on auto top-up
 
 ```
 Plan: Creator ($19/mo)
@@ -16,7 +16,7 @@ Plan: Creator ($19/mo)
   - Video export: 10 credits each
 
 Customer uses: 40 generations (80 credits) + 2 exports (20 credits)
-Remaining: 0 credits → blocked until renewal or credit pack purchase
+Remaining: 0 credits → blocked until renewal or a credit purchase
 ```
 
 ## When to Choose Credits
@@ -42,7 +42,7 @@ Two separate balances with different lifecycles:
 | Type | Source | Resets at Renewal | Survives Cancellation |
 |------|--------|-------------------|----------------------|
 | Plan credits | Included in plan | Yes (reset to `includedCredits`, or rolled over if configured) | No |
-| Purchased credits | Bought via credit packs, by quantity, or by auto top-up | No (never expire) | Yes (preserved) |
+| Purchased credits | Bought by quantity or by auto top-up | No (never expire) | Yes (preserved) |
 
 Consumption order: **plan credits first**, then purchased credits. This ensures purchased credits are spent last.
 
@@ -56,14 +56,13 @@ HD video export:  creditsPerUnit = 10 → 1 export costs 10 credits
 PDF report:       creditsPerUnit = 1  → 1 report costs 1 credit
 ```
 
-### Credit Packs
+### Buying More Credits
 
-Purchasable bundles available in the Customer Portal:
+Customers buy any whole quantity at the plan's price per credit, from the Customer Portal or through your app. The plan can set a minimum quantity, and [volume prices](#volume-prices) lower the price per credit for larger purchases:
 
 ```
-Pack: Small  → 50 credits for $9.99
-Pack: Medium → 150 credits for $24.99
-Pack: Large  → 500 credits for $69.99
+Price per credit: $0.20, minimum 50 credits
+From 500 credits: $0.14 per credit
 ```
 
 Purchased credits are added to `purchasedCredits` once the payment is confirmed. Since purchased credits never expire, they act as a permanent safety net.
@@ -177,13 +176,15 @@ const access = await commet.featureAccess.get({
 // Use usage.check() for planCredits, purchasedCredits, and totalCredits.
 ```
 
-### List available credit packs
+### Buy more credits
 
 ```typescript
-const { data: packs } = await commet.creditPacks.list();
-// [{ id, name, credits, price, isActive, ... }]
-// Lists your organization's packs. A subscription can buy only the packs
-// its plan version sells, at that version's price.
+await commet.subscriptions.purchaseCredits({
+  id: "sub_xxx",
+  quantity: 500,
+});
+// Charges 500 credits at the subscription's plan version price per credit,
+// or at the volume price the quantity reaches.
 ```
 
 ## Plan Configuration Example
@@ -207,10 +208,9 @@ Plan: Creator ($19/mo)
     creditsPerUnit: 10
     includedAmount: 10  (100 credits / 10 per unit)
 
-Credit Packs:
-  - 50 credits: $9.99
-  - 150 credits: $24.99
-  - 500 credits: $69.99
+Buying credits:
+  - $0.20 per credit, minimum 50
+  - $0.14 per credit from 500
 ```
 
 ## Billing Behavior
@@ -230,6 +230,6 @@ Credit Packs:
 
 When the founder changes `creditsPerUnit` or `includedCredits`, Commet publishes a new plan version. New subscribers get the new values. Existing subscriptions keep their version's values, whether the change costs customers more or fewer credits, until the founder moves them: moved now, the change applies at once; moved at renewal, nothing in the current period changes and the change applies from that renewal. Purchased credits are never affected.
 
-### Credit Pack Price Changes
+### Price Per Credit Changes
 
-Credit pack prices belong to each plan version. A changed pack price applies to purchases by subscriptions on the new version; existing subscriptions buy at their version's price until moved. Previously purchased credits are not affected.
+The price per credit belongs to each plan version. A changed price applies to purchases by subscriptions on the new version; existing subscriptions buy at their version's price until moved. Previously purchased credits are not affected.
